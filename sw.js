@@ -1,4 +1,4 @@
-const C='wri2027-gh2',F=['./','index.html'];
+const C='wri2027-gh3',F=['./','index.html'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)));});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 /* open from the phone's copy, refresh it quietly when there is signal */
