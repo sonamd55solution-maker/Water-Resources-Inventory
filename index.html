@@ -1932,7 +1932,7 @@ async function fetchRows(){try{const all=[];for(let at=0;;at+=1000){const p=awai
  catch(x){if(x.message!=='Failed to fetch')throw x;const hit=window.caches&&await(await caches.open(COPY)).match(copyKey);if(!hit)throw new Error('No internet, and no copy saved on this device yet.');const j=await hit.json();copyDate=j.at;return j.all;}}
 /* ---------- screens ---------- */
 const host=document.createElement('div');host.id='cloud';app.appendChild(host);
-const msg=t=>{const m=$('#cm');if(m)m.textContent=t;};
+const msg=t=>{['#cm','#cm2'].forEach(i=>{const m=$(i);if(m)m.textContent=t;});};
 function open(v){app.classList.remove('open');app.dataset.v='cloud';document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.x===v));({mine,dash,users,map,teams,pass,hub})[v]();scrollTo(0,0);}
 function mine(){if(app.dataset.v!=='cloud')return;const l=local(),n=l.filter(x=>x.wait).length;
  host.innerHTML=`<section class="glass panel"><h2>My records</h2><p class="hint">${n} waiting, ${l.length-n} uploaded. Save a record first, then upload when you have internet. PDF and Excel files are made from each form's Saved list.</p><button type="button" class="btn primary block" id="up">Upload now</button><p id="cm" class="hint"></p>${l.map(x=>`<div class="item" style="margin-bottom:8px"><div><b>${esc(x.title)}</b><small>${TYPES[x.type]}</small></div><span>${x.wait?'⏳ Waiting':'✅ Uploaded'}</span></div>`).join('')}</section>`;
@@ -1972,11 +1972,11 @@ async function users(edit){host.innerHTML='<section class="glass panel"><p id="c
  const field=([k,t])=>k==='role'||k==='dzongkhag'?`<label class="f">${t}<select id="u-${k}">${(k==='role'?['field','supervisor','admin']:DZ).map(o=>`<option ${v[k]===o?'selected':''}>${o}</option>`).join('')}</select></label>`:`<label class="f">${t}<input id="u-${k}" value="${esc(v[k])}" list="l-${k}" ${k==='username'&&edit?'disabled':''} autocapitalize="none" autocomplete="off"></label>`;
  host.innerHTML=`<section class="glass panel"><h2>${edit?'Edit user':'Add user'}</h2><div class="g">${F.map(field).join('')}</div>${['gewog','office','team'].map(k=>`<datalist id="l-${k}">${opts(k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('')}${edit?`<label><input type="checkbox" id="u-active" ${v.active?'checked':''}> Account active</label><p class="hint">Leave password empty to keep it.</p>`:''}<div class="acts"><button type="button" class="btn primary" id="us">Save user</button></div><p id="cm" class="hint"></p></section>
  <section class="glass panel"><h2>Add many from Excel</h2><p class="hint">1. Download the template. 2. One person per row. Leave Password empty to have one made. 3. Choose the file. Keep this screen open until it finishes.</p><div class="acts"><button type="button" class="btn" id="tp">Download template</button><button type="button" class="btn primary" id="im">Import Excel file</button></div><input type="file" id="xf" accept=".xlsx" hidden></section>
- <section class="glass panel"><h2>Users (${l.length}) in ${opts('team').length} team(s)</h2><div class="g"><label class="f">Search<input id="q" placeholder="Name, ID, office"></label>${sel('ut','Team',opts('team'))}</div><div id="ul"></div></section>`;
+ <section class="glass panel"><h2>Users (${l.length}) in ${opts('team').length} team(s)</h2><div class="g"><label class="f">Search<input id="q" placeholder="Name, ID, office"></label>${sel('ut','Team',opts('team'))}</div><p id="cm2" class="hint"></p><div id="ul"></div></section>`;
  let size=25;
  const list=()=>{const q=$('#q').value.toLowerCase(),t=$('#ut').value,m=l.filter(p=>(!t||p.team===t)&&[p.name,p.username,p.office,p.dzongkhag].join(' ').toLowerCase().includes(q));
-  $('#ul').innerHTML=m.slice(0,size).map(p=>`<div class="item" style="margin-bottom:8px"><div><b>${esc(p.name)} (${esc(p.username)})</b><small>${esc([p.role,p.team,p.dzongkhag,p.office].filter(Boolean).join(' · '))}${p.active?'':' · disabled'}</small></div><button type="button" class="btn small" data-id="${p.id}">Edit</button></div>`).join('')+(m.length>size?`<button type="button" class="btn block" id="more">Show more (${m.length-size})</button>`:'');
-  $('#ul').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{users(l.find(p=>p.id===b.dataset.id));scrollTo(0,0);});if($('#more'))$('#more').onclick=()=>{size+=50;list();};};
+  $('#ul').innerHTML=m.slice(0,size).map(p=>`<div class="item" style="margin-bottom:8px"><div><b>${esc(p.name)} (${esc(p.username)})</b><small>${esc([p.role,p.team,p.dzongkhag,p.office].filter(Boolean).join(' · '))}${p.active?'':' · disabled'}</small></div><span class="acts"><button type="button" class="btn small" data-id="${p.id}">Edit</button>${p.id===me.id?'':`<button type="button" class="btn small" data-rm="${p.id}" style="color:#dc2626">Delete</button>`}</span></div>`).join('')+(m.length>size?`<button type="button" class="btn block" id="more">Show more (${m.length-size})</button>`:'');
+  $('#ul').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{users(l.find(p=>p.id===b.dataset.id));scrollTo(0,0);});$('#ul').querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const p=l.find(x=>x.id===b.dataset.rm);if(!confirm('Delete the account of '+p.name+' ('+p.username+')? Uploaded records are kept. Records not yet uploaded from their phone cannot be uploaded afterwards.'))return;b.disabled=true;try{await admin({action:'delete',id:p.id});await users();msg('Account deleted.');}catch(x){msg(x.message);b.disabled=false;}});if($('#more'))$('#more').onclick=()=>{size+=50;list();};};
  list();$('#q').oninput=$('#ut').onchange=()=>{size=25;list();};
  $('#us').onclick=async()=>{const b={action:edit?'update':'create',id:v.id};F.forEach(([k])=>b[k]=$('#u-'+k).value.trim());if(edit)b.active=$('#u-active').checked;msg('Saving…');$('#us').disabled=true;try{await admin(b);await users();msg('Saved.');}catch(x){msg(x.message);$('#us').disabled=false;}};
  $('#tp').onclick=()=>book('WRI-users-template.xlsx',[F.map(x=>x[0])]);
@@ -2083,12 +2083,14 @@ async function hub(){const boss=role!=='field',mineList=local(),wait=mineList.fi
   $('#st').innerHTML=stat(data.length,'Records')+stat(data.filter(r=>r.updated_at>week).length,'Last 7 days')+(role==='admin'?stat(people.filter(p=>p.active).length,'Users')+stat(new Set(people.map(p=>p.team).filter(Boolean)).size,'Teams'):'');
   $('#ch').innerHTML=bars('By type',count('type'))+bars(role==='admin'?'By Dzongkhag':'By team',count(role==='admin'?'dzongkhag':'team'));}
  catch(x){if($('#st'))$('#st').innerHTML=`<div class="stat"><span>${x.message==='Failed to fetch'?'Totals need internet':esc(x.message)}</span></div>`;}}
+/* version 9 */
 /* ---------- role based menu ---------- */
 const nav=$('.tabs'),btn=(x,t)=>`<button type="button" data-x="${x}">${t}</button>`;
 nav.querySelector('[data-v]').insertAdjacentHTML('beforebegin',`<small style="text-align:center">${esc(me.name)}<br>${esc(role)} · ${esc(me.office)}</small>`+(role!=='field'?btn('dash','Dashboard'):'')+(role==='admin'?btn('users','Users')+btn('teams','Team progress'):''));
 nav.querySelector('#bk').insertAdjacentHTML('beforebegin',btn('map','3D map')+btn('mine','Upload / My records')+btn('pass','Change password')+btn('out','Log out'));
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='out'){if(confirm('Log out? Records stay on this phone. You need internet to log in again.')){localStorage.removeItem('wri-session');window.caches&&caches.delete(COPY);location.reload();}}else open(b.dataset.x);});
-app.dataset.role=role;$('#start').addEventListener('click',()=>open('hub'));
+app.dataset.role=role;nav.insertAdjacentHTML('beforeend','<small style="text-align:center;opacity:.6">Version 9</small>');
+$('#start').addEventListener('click',()=>open('hub'));
 nav.addEventListener('click',e=>{if(e.target.closest('[data-v=home]'))open('hub');});
 })();
 </script></body></html>
