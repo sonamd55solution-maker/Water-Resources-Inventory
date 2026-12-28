@@ -1714,7 +1714,7 @@ function exportP(){const c=cfg[view],list=db[view];if(!list.length)return alert(
  head();let y=32;const newPage=()=>{doc.addPage();head();y=32;};
  const table=o=>{doc.autoTable({startY:y,theme:'grid',margin:{top:32,left:14,right:14},styles:{fontSize:8.5,cellPadding:1.6},...o});y=doc.lastAutoTable.finalY;};
  list.forEach((r,i)=>{const o=calc[view](r);if(y>(view==='probe'?170:215))newPage();
-  const rows=[...c.f,...tail].map(([k,l])=>[l,v(r[k])]).concat(c.res.map(([k,l])=>[l,v(rd(o[k]))])),body=[];
+  const rows=[...c.f,...tail,['lat','Latitude'],['lon','Longitude'],['acc','Accuracy (m)']].map(([k,l])=>[l,v(r[k])]).concat(c.res.map(([k,l])=>[l,v(rd(o[k]))])),body=[];
   for(let j=0;j<rows.length;j+=2)body.push([...rows[j],...(rows[j+1]||['',''])]);
   table({head:[[{content:`Record ${i+1}: Source ID ${v(r.sid)}`,colSpan:4}]],body,headStyles:{fillColor:[13,93,130]},columnStyles:{0:{fontStyle:'bold',cellWidth:38},1:{cellWidth:53},2:{fontStyle:'bold',cellWidth:38}}});
   const used=Math.max(10,...(view==='probe'?[]:c.sets).flatMap(x=>x[1].map((k,i)=>r[k]?i+1:0)));
@@ -1724,7 +1724,7 @@ function exportP(){const c=cfg[view],list=db[view];if(!list.length)return alert(
  const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFontSize(8);doc.text(`Prepared on ${blankDate()}   |   Page ${p} of ${n}`,196,290,{align:'right'});}
  saveFile(`WRI-${view}-${blankDate()}.pdf`,doc.output('arraybuffer'));}
 function exportX(){const c=cfg[view];if(!db[view].length)return alert('Save a record first.');
- const cols=[...c.f,...c.sets.flatMap(x=>x[1].map(k=>[k,k.toUpperCase()])),...c.res,...tail];
+ const cols=[['lat','Latitude'],['lon','Longitude'],['acc','Accuracy (m)'],...c.f,...c.sets.flatMap(x=>x[1].map(k=>[k,k.toUpperCase()])),...c.res,...tail];
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(c.title.replace(/[:]/g,''));
  ws.addRow(['Sl.No',...cols.map(x=>x[1])]).font={bold:true};
  db[view].forEach((r,i)=>{const o=calc[view](r);ws.addRow([i+1,...cols.map(([k])=>{if(k in o)return rd(o[k],4);const v=r[k]||'';if(v===''||['sid','contact','name','owner','remarks','grid','date'].includes(k))return v;const n=/^t\d/.test(k)?secs(v):Number(v);return isFinite(n)?n:v;})]);});
@@ -1746,25 +1746,38 @@ host.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   for(const k in set){const el=$('#meta-'+k);if(set[k]!==''){el.value=set[k];el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}}}
  else if(b.id==='sw'){if(!sw){sw=Date.now();tick=setInterval(()=>b.textContent='Stop · '+((Date.now()-sw)/1000).toFixed(1)+' s',100);}
   else{const k=T.find(k=>!r[k]);clearInterval(tick);if(k){r[k]=((Date.now()-sw)/1000).toFixed(2);$('#f-'+k).value=r[k];live();}sw=0;b.textContent=k?'Start stopwatch':'All five times filled';}}});
-const GRIDS=['DrukRef 03','BNG 2023'];let grid=GRIDS[0];try{grid=localStorage.getItem('wri-grid')||grid;}catch(e){}
+const GRIDS=['DrukRef 03','BNG 2023','UTM 45N','UTM 46N'];let grid=GRIDS[0];try{grid=localStorage.getItem('wri-grid')||grid;}catch(e){}
 function fill(){document.querySelectorAll('.grid-sel').forEach(x=>{if(!x.options.length)x.innerHTML=GRIDS.map(g=>`<option>${g}</option>`).join('');x.value=x.dataset.q?draft[view].grid||grid:grid;});}
-function toGrid(lat,lon,g){const R=Math.PI/180,a=6378137,f=1/298.257222101,e2=f*(2-f),e=Math.sqrt(e2),p=lat*R,dl=(lon-90)*R;
+function toGrid(lat,lon,g){const R=Math.PI/180,a=6378137,f=1/298.257222101,e2=f*(2-f),e=Math.sqrt(e2),p=lat*R,utm=/^UTM/.test(g),dl=(lon-(utm?(g==='UTM 45N'?87:93):90))*R;
  if(g==='BNG 2023'){const m=q=>Math.cos(q)/Math.sqrt(1-e2*Math.sin(q)**2),t=q=>Math.tan(Math.PI/4-q/2)/Math.pow((1-e*Math.sin(q))/(1+e*Math.sin(q)),e/2),p1=27.65*R,p2=26.9*R;
   const n=Math.log(m(p1)/m(p2))/Math.log(t(p1)/t(p2)),F=m(p1)/(n*t(p1)**n),r=a*F*t(p)**n,r0=a*F*t(27.5*R)**n;
   return[500000+r*Math.sin(n*dl),200000+r0-r*Math.cos(n*dl)];}
  const ep=e2/(1-e2),N=a/Math.sqrt(1-e2*Math.sin(p)**2),T=Math.tan(p)**2,C=ep*Math.cos(p)**2,A=dl*Math.cos(p),
  M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-35*e2**3/3072*Math.sin(6*p));
- return[250000+N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120),M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720)];}
+ const k0=utm?.9996:1;return[(utm?500000:250000)+k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep)*A**5/120),k0*(M+N*Math.tan(p)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep)*A**6/720))];}
 window.__grid=toGrid;
 const put=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));};
 const compose=()=>{const E=$('#meta-easting').value,N=$('#meta-northing').value;put($('#meta-gps'),E||N?`E ${E}, N ${N} (${grid})`:'');};
 app.addEventListener('input',e=>{if(/^meta-(easting|northing)$/.test(e.target.id))compose();});
 app.addEventListener('change',e=>{if(!e.target.classList.contains('grid-sel'))return;grid=e.target.value;try{localStorage.setItem('wri-grid',grid);}catch(x){}
  const d=draft[view];if(e.target.dataset.q){d.grid=grid;if(d.lat){const c=toGrid(d.lat,d.lon,grid);d.e=c[0].toFixed(0);d.n=c[1].toFixed(0);draw();}}else{fill();if($('#meta-easting').value)alert('Tap Use my GPS again to get coordinates on this grid.');compose();}});
-app.addEventListener('click',e=>{const b=e.target.closest('[data-gps]');if(!b)return;const fail=()=>{b.textContent='Use my GPS';alert('GPS not available. Allow location, or type Easting and Northing.');};if(!navigator.geolocation)return fail();b.textContent='Locating…';
- const ws=b.dataset.gps==='ws',d=draft[view];
- navigator.geolocation.getCurrentPosition(p=>{const c=p.coords,[E,N]=toGrid(c.latitude,c.longitude,grid).map(x=>x.toFixed(0));b.textContent='GPS ±'+Math.round(c.accuracy)+' m';
-  if(ws){put($('#meta-easting'),E);put($('#meta-northing'),N);}else{Object.assign(d,{e:E,n:N,grid,lat:c.latitude,lon:c.longitude});if(b.isConnected){$('#f-e').value=E;$('#f-n').value=N;}}},fail,{enableHighAccuracy:true,timeout:30000});});
+/* GPS: keep listening and keep the most accurate fix, as field survey apps do */
+let watch=null,stopTimer=0,lastFix=null,active=null;
+function stopGps(){if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;clearTimeout(stopTimer);const b=active;active=null;
+ if(b&&b.isConnected){b.textContent=lastFix?'GPS ±'+Math.round(lastFix.accuracy)+' m · redo':'Use my GPS';}}
+function useFix(c,ws,d){const[E,N]=toGrid(c.latitude,c.longitude,grid).map(x=>x.toFixed(0));
+ if(ws){put($('#meta-easting'),E);put($('#meta-northing'),N);compose();put($('#meta-gps'),`E ${E}, N ${N} (${grid}) | ${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} ±${Math.round(c.accuracy)} m`);}
+ else{Object.assign(d,{e:E,n:N,grid,lat:+c.latitude.toFixed(7),lon:+c.longitude.toFixed(7),acc:+c.accuracy.toFixed(1),alt:c.altitude==null?'':Math.round(c.altitude)});if(draft[view]===d&&$('#f-e')){$('#f-e').value=E;$('#f-n').value=N;}}}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-gps]');if(!b)return;
+ if(watch!=null){const same=b===active;stopGps();if(same)return;}
+ const fail=x=>{lastFix=null;stopGps();alert(x&&x.code===1?'Location is blocked. Allow location and turn on Precise location for this app.':'No GPS signal. Stand in the open and try again, or type Easting and Northing.');};
+ if(!navigator.geolocation)return fail();
+ const ws=b.dataset.gps==='ws',d=draft[view];active=b;lastFix=null;b.textContent='Searching for satellites… tap to stop';
+ watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(!lastFix||c.accuracy<=lastFix.accuracy){lastFix=c;useFix(c,ws,d);}
+   const a=Math.round(lastFix.accuracy);b.textContent=`Improving: ±${a} m ${a<=10?'(good)':a<=30?'(wait)':'(weak)'} · tap to use`;if(a<=4)stopGps();},
+  x=>{if(x.code===1||!lastFix)fail(x);},{enableHighAccuracy:true,maximumAge:0,timeout:60000});
+ stopTimer=setTimeout(()=>{const c=lastFix;stopGps();if(c&&c.accuracy>15)alert(`GPS is only accurate to ±${Math.round(c.accuracy)} m. Move to open sky, check Precise location is on, and tap again.`);},90000);});
+app.addEventListener('input',e=>{if(/^f-(e|n)$/.test(e.target.id)){const d=draft[view];delete d.lat;delete d.lon;delete d.acc;delete d.alt;}});
 fill();
 tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v);});
 show('home');
@@ -2042,7 +2055,7 @@ const LEGEND={sat:'',elev:'Elevation: '+EL.map(e=>`<span style="color:rgb(${e[1]
 /* ---------- 3D satellite map ---------- */
 let gl=null;
 function toLL(E,N,g){let a=27.5,o=90.4;for(let i=0;i<8;i++){const f=window.__grid(a,o,g),p=window.__grid(a+1e-5,o,g),q=window.__grid(a,o+1e-5,g),x=(p[0]-f[0])/1e-5,y=(q[0]-f[0])/1e-5,z=(p[1]-f[1])/1e-5,w=(q[1]-f[1])/1e-5,det=x*w-y*z,de=E-f[0],dn=N-f[1];a+=(de*w-y*dn)/det;o+=(x*dn-de*z)/det;}return[o,a];}
-function where(r){const i=info(r),d=r.data,g=r.type==='assessment'?(/BNG/.test(((d.snap||{}).meta||{}).gps)?'BNG 2023':'DrukRef 03'):d.grid||'DrukRef 03';
+function where(r){const i=info(r),d=r.data,g=r.type==='assessment'?((String(((d.snap||{}).meta||{}).gps).match(/BNG 2023|UTM 4[56]N|DrukRef 03/)||['DrukRef 03'])[0]):d.grid||'DrukRef 03';
  if(!(+i.e>0&&+i.n>0))return null;const c=toLL(+i.e,+i.n,g);return c[0]>88&&c[0]<93&&c[1]>26&&c[1]<29?c:null;}
 async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='admin'?'All data':role==='supervisor'?me.dzongkhag+' data':'My data'} on the map</h2><div class="g" id="mf"></div><div class="g"><label class="f">Layer<select id="ml"><option value="sat">Satellite</option><option value="elev">Elevation</option><option value="slope">Slope</option></select></label><label class="f">Mountain height <span id="mxv">1.5×</span><input type="range" id="mx" min="1" max="3" step="0.1" value="1.5"></label></div><div class="acts"><button type="button" class="btn" id="m3">2D / 3D</button><button type="button" class="btn" id="mr">Rotate view</button><button type="button" class="btn primary" id="sa">Save this area for offline</button></div><p class="hint" id="lg"></p><p id="cm" class="hint">Loading…</p><div id="map"></div><p class="hint"><span style="color:#ff3b30">●</span> Assessment <span style="color:#00c2ff">●</span> Bucket <span style="color:#ffd60a">●</span> Flow probe. An orange ring means not uploaded yet.</p></section>`;
  let server=[],note='';try{server=await fetchRows();if(copyDate)note='Offline: saved copy from '+copyDate+'. The satellite picture needs internet. ';}catch(x){note='Offline: showing this phone’s records only. ';}
@@ -2099,13 +2112,13 @@ async function hub(){const boss=role!=='field',mineList=local(),wait=mineList.fi
   $('#st').innerHTML=stat(data.length,'Records')+stat(data.filter(r=>r.updated_at>week).length,'Last 7 days')+(role==='admin'?stat(people.filter(p=>p.active).length,'Users')+stat(new Set(people.map(p=>p.team).filter(Boolean)).size,'Teams'):'');
   $('#ch').innerHTML=bars('By type',count('type'))+bars(role==='admin'?'By Dzongkhag':'By team',count(role==='admin'?'dzongkhag':'team'));}
  catch(x){if($('#st'))$('#st').innerHTML=`<div class="stat"><span>${x.message==='Failed to fetch'?'Totals need internet':esc(x.message)}</span></div>`;}}
-/* version 10 */
+/* version 11 */
 /* ---------- role based menu ---------- */
 const nav=$('.tabs'),btn=(x,t)=>`<button type="button" data-x="${x}">${t}</button>`;
 nav.querySelector('[data-v]').insertAdjacentHTML('beforebegin',`<small style="text-align:center">${esc(me.name)}<br>${esc(role)} · ${esc(me.office)}</small>`+(role!=='field'?btn('dash','Dashboard'):'')+(role==='admin'?btn('users','Users')+btn('teams','Team progress'):''));
 nav.querySelector('#bk').insertAdjacentHTML('beforebegin',btn('map','3D map')+btn('mine','Upload / My records')+btn('pass','Change password')+btn('out','Log out'));
 nav.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='out'){if(confirm('Log out? Records stay on this phone. You need internet to log in again.')){localStorage.removeItem('wri-session');window.caches&&caches.delete(COPY);location.reload();}}else open(b.dataset.x);});
-app.dataset.role=role;nav.insertAdjacentHTML('beforeend','<small style="text-align:center;opacity:.6">Version 10</small>');
+app.dataset.role=role;nav.insertAdjacentHTML('beforeend','<small style="text-align:center;opacity:.6">Version 11</small>');
 $('#start').addEventListener('click',()=>open('hub'));
 nav.addEventListener('click',e=>{if(e.target.closest('[data-v=home]'))open('hub');});
 })();
