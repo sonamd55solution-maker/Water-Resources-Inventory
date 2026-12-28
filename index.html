@@ -2076,7 +2076,7 @@ let gl=null;
 function toLL(E,N,g){let a=27.5,o=90.4;for(let i=0;i<8;i++){const f=window.__grid(a,o,g),p=window.__grid(a+1e-5,o,g),q=window.__grid(a,o+1e-5,g),x=(p[0]-f[0])/1e-5,y=(q[0]-f[0])/1e-5,z=(p[1]-f[1])/1e-5,w=(q[1]-f[1])/1e-5,det=x*w-y*z,de=E-f[0],dn=N-f[1];a+=(de*w-y*dn)/det;o+=(x*dn-de*z)/det;}return[o,a];}
 function where(r){const i=info(r),d=r.data,g=r.type==='assessment'?((String(((d.snap||{}).meta||{}).gps).match(/BNG 2023|UTM 4[56]N|DrukRef 03/)||['DrukRef 03'])[0]):d.grid||'DrukRef 03';
  if(!(+i.e>0&&+i.n>0))return null;const c=toLL(+i.e,+i.n,g);return c[0]>88&&c[0]<93&&c[1]>26&&c[1]<29?c:null;}
-async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='admin'||role==='staff'?'All data':role==='focal'?me.office+' data':'My data'} on the map</h2><div class="g" id="mf"></div><div class="g"><label class="f">Layer<select id="ml"><option value="sat">Satellite</option><option value="elev">Elevation</option><option value="slope">Slope</option></select></label><label class="f">Mountain height <span id="mxv">1.5×</span><input type="range" id="mx" min="1" max="3" step="0.1" value="1.5"></label></div><div class="acts"><button type="button" class="btn" id="m3">2D / 3D</button><button type="button" class="btn" id="mr">Rotate view</button><button type="button" class="btn primary" id="sa">Save this area for offline</button></div><p class="hint" id="lg"></p><p id="cm" class="hint">Loading…</p><div id="map"></div><p class="hint"><span style="color:#ff3b30">●</span> Assessment <span style="color:#00c2ff">●</span> Bucket <span style="color:#ffd60a">●</span> Flow probe. An orange ring means not uploaded yet.</p></section>`;
+async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='admin'||role==='staff'?'All data':role==='focal'?me.office+' data':'My data'} on the map</h2><div class="g" id="mf"></div><div class="g"><label class="f">Layer<select id="ml"><option value="sat">Satellite</option><option value="elev">Elevation</option><option value="slope">Slope</option></select></label></div><div class="acts"><button type="button" class="btn" id="m3">2D / 3D</button><button type="button" class="btn" id="mr">Rotate view</button><button type="button" class="btn primary" id="sa">Save this area for offline</button></div><p class="hint" id="lg"></p><p id="cm" class="hint">Loading…</p><div id="map"></div><p class="hint"><span style="color:#ff3b30">●</span> Assessment <span style="color:#00c2ff">●</span> Bucket <span style="color:#ffd60a">●</span> Flow probe. An orange ring means not uploaded yet.</p></section>`;
  let server=[],note='';try{server=await fetchRows();if(copyDate)note='Offline: saved copy from '+copyDate+'. The satellite picture needs internet. ';}catch(x){note='Offline: showing this phone’s records only. ';}
  if(app.dataset.v!=='cloud'||!$('#map'))return;
  const all=new Map(server.map(r=>[r.user_id+r.id,r]));
@@ -2097,7 +2097,7 @@ async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='
   layers:[{id:'bg',type:'background',paint:{'background-color':'#24343c'}},{id:'sat',type:'raster',source:'sat'},
    ...['elev','slope'].map(k=>({id:k,type:'raster',source:k,layout:{visibility:'none'},paint:{'raster-opacity':.7}})),
    {id:'shade',type:'hillshade',source:'hs',paint:{'hillshade-exaggeration':.25}}],
-  terrain:{source:'dem',exaggeration:1.5},sky:{'sky-color':'#7fb4e8','horizon-color':'#dfeefa','sky-horizon-blend':.6}}});}catch(x){return msg('This phone cannot show the 3D map.');}
+  terrain:{source:'dem',exaggeration:1},sky:{'sky-color':'#7fb4e8','horizon-color':'#dfeefa','sky-horizon-blend':.6}}});}catch(x){return msg('This phone cannot show the 3D map.');}
  const m=gl;m.addControl(new maplibregl.NavigationControl({visualizePitch:true}));
  const fit=d=>{if(!d.features.length)return;const b=new maplibregl.LngLatBounds();d.features.forEach(x=>b.extend(x.geometry.coordinates));m.fitBounds(b,{padding:50,maxZoom:11.3,pitch:62,bearing:-20});};
  const start=geo();
@@ -2106,8 +2106,7 @@ async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='
    try{const t=await sample(ll[0],ll[1]);pop.setHTML(show(`<br>Elevation about ${t.elev} m, slope about ${t.slope}°`));}catch(x){}});fit(start);};
  m.on('style.load',add);
  m.on('error',e=>{if($('#map')&&['dem','hs','elev','slope'].includes(e.sourceId))msg(navigator.onLine?'Some terrain could not load. Check the internet connection.':'Offline: showing saved terrain. Areas you have not saved may look flat.');});
- let up=1.5;$('#ml').onchange=e=>{['elev','slope'].forEach(k=>m.setLayoutProperty(k,'visibility',k===e.target.value?'visible':'none'));$('#lg').innerHTML=LEGEND[e.target.value];};
- $('#mx').oninput=e=>{up=+e.target.value;$('#mxv').textContent=up+'×';m.setTerrain({source:'dem',exaggeration:up});};
+ const up=1;$('#ml').onchange=e=>{['elev','slope'].forEach(k=>m.setLayoutProperty(k,'visibility',k===e.target.value?'visible':'none'));$('#lg').innerHTML=LEGEND[e.target.value];};
  $('#sa').onclick=async e=>{const c=m.getCenter();e.target.disabled=true;await saveArea(c.lng,c.lat,msg);e.target.disabled=false;};
  if(!navigator.onLine)m.once('style.load',()=>{$('#ml').value='elev';$('#ml').onchange({target:$('#ml')});});
  $('#mr').onclick=()=>m.easeTo({bearing:m.getBearing()+45,pitch:Math.max(m.getPitch(),65)});
@@ -2133,7 +2132,7 @@ async function hub(){const boss=role!=='enumerator',mineList=local(),wait=mineLi
   $('#ch').innerHTML=bars('By type',count('type'))+bars(role==='focal'?'By gewog':'By Dzongkhag',count(role==='focal'?'gewog':'dzongkhag'));
   await summary($('#sm'),data,people);}
  catch(x){if($('#st'))$('#st').innerHTML=`<div class="stat"><span>${x.message==='Failed to fetch'?'Totals need internet':esc(x.message)}</span></div>`;}}
-/* version 16 */
+/* version 17 */
 /* ---------- forestry offices ---------- */
 const OFFICES={'Divisional Forest Offices':['Bumthang','Gedu','Mongar','Paro','Pema Gatshel','Samdrup Jongkhar','Trashigang','Wangdue','Zhemgang'].map(x=>['DFO '+x,'DFO '+x]),
  'Protected Areas':[['BWS','Bumdeling Wildlife Sanctuary'],['JDNP','Jigme Dorji National Park'],['JKSNR','Jigme Khesar Strict Nature Reserve'],['JSWNP','Jigme Singye Wangchuck National Park'],['JWS','Jomotsangkha Wildlife Sanctuary'],['PNP','Phrumsengla National Park'],['RMNP','Royal Manas National Park'],['SWS','Sakteng Wildlife Sanctuary'],['WCNP','Wangchuck Centennial National Park']].map(x=>[x[0],x[0]+' – '+x[1]]),
@@ -2167,7 +2166,7 @@ nav.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)retu
 app.dataset.role=role;
 if(!canCollect){nav.querySelectorAll('[data-v=ws],[data-v=bucket],[data-v=probe],[data-x=mine],#bk,#rs').forEach(x=>x.remove());}
 /* each record carries the gewog of the water source */
-const gw=document.createElement('datalist');gw.id='gwl';gw.innerHTML=String(me.gewog||'').split(/[,&+\/]| and /i).map(x=>x.trim()).filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('');document.body.appendChild(gw);nav.insertAdjacentHTML('beforeend','<small style="text-align:center;opacity:.6">Version 16</small>');
+const gw=document.createElement('datalist');gw.id='gwl';gw.innerHTML=String(me.gewog||'').split(/[,&+\/]| and /i).map(x=>x.trim()).filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('');document.body.appendChild(gw);nav.insertAdjacentHTML('beforeend','<small style="text-align:center;opacity:.6">Version 17</small>');
 $('#start').addEventListener('click',()=>open('hub'));
 nav.addEventListener('click',e=>{if(e.target.closest('[data-v=home]'))open('hub');});
 })();
