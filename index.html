@@ -2087,17 +2087,17 @@ const LEGEND={sat:'',elev:'Elevation: '+EL.map(e=>`<span style="color:rgb(${e[1]
 const VC={'Wrong Dzongkhag':'#ff2d2d','Wrong Gewog':'#ff8a00','Outside Bhutan':'#9c27ff','Gewog not in Dzongkhag':'#ff4fa3','Near border':'#ffe100','No coordinates':'#888888','Name missing':'#8d5524','Unknown name':'#c9a0ff','Data check':'#00c48c',OK:'#2e9bff'};
 const ANSWERS=['Location is correct','Point is misplaced (I give the correct location)','Recorded gewog or dzongkhag name is wrong','Same source as another point (duplicate)','No water source here','Source has dried up','Need another visit'];
 const SRC='wri-sources',CDZ={Trashigang:'Tashigang',Trashiyangtse:'Tashi Yangtse'};
-let points=null,vf={dz:CDZ[me.dzongkhag]||me.dzongkhag||'',issue:'problems',q:''};
+let points=null,vf={dz:'',issue:'all',q:''};
 const checks=()=>get('wri-verify'+U,{});
-const KEYS='/sources-'+me.id,KEYP='/pending-'+me.id;
+const KEYS='/uploads-'+me.id,KEYP='/pending-'+me.id;
 async function cacheGet(k){try{const hit=window.caches&&await(await caches.open(SRC)).match(k);return hit?await hit.json():[];}catch(e){return[];}}
 const cacheSet=async(k,v)=>(await caches.open(SRC)).put(k,new Response(JSON.stringify(v)));
 const merge=(a,b)=>[...new Map([...a,...b].map(p=>[p.id,p])).values()];
 const savedPoints=async()=>merge(await cacheGet(KEYS),await cacheGet(KEYP));
-async function sendPending(say){const l=await cacheGet(KEYP),shared=role==='admin';for(let i=0;i<l.length;i+=500){await call('/rest/v1/wri_sources?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:l.slice(i,i+500).map(p=>({id:p.id,dzongkhag:p.cd||p.d||'',owner:shared?null:me.id,office:shared?'':me.office,data:p}))});say(`Uploaded ${Math.min(i+500,l.length)} of ${l.length}…`);}
+async function sendPending(say){const l=await cacheGet(KEYP),shared=false;for(let i=0;i<l.length;i+=500){await call('/rest/v1/wri_sources?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:l.slice(i,i+500).map(p=>({id:p.id,dzongkhag:p.cd||p.d||'',owner:shared?null:me.id,office:shared?'':me.office,data:p}))});say(`Uploaded ${Math.min(i+500,l.length)} of ${l.length}…`);}
  if(l.length){await cacheSet(KEYS,merge(await cacheGet(KEYS),l));await cacheSet(KEYP,[]);}return l.length;}
-async function downloadPoints(say){await sendPending(say);const all=[];for(let at=0;;at+=1000){const p=await call(`/rest/v1/wri_sources?select=data&order=id&limit=1000&offset=${at}`);all.push(...p.map(r=>r.data));say(`Downloading ${all.length} sources…`);if(p.length<1000)break;}
- if(all.length)await cacheSet(KEYS,all);return all;}
+async function downloadPoints(say){await sendPending(say);const all=[];for(let at=0;;at+=1000){const p=await call(`/rest/v1/wri_sources?select=data&owner=not.is.null&order=id&limit=1000&offset=${at}`);all.push(...p.map(r=>r.data));say(`Downloading ${all.length} sources…`);if(p.length<1000)break;}
+ await cacheSet(KEYS,all);return all;}
 function gewogAt(lon,lat){const inRing=r=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[e,f]=r[j];if((b>lat)!=(f>lat)&&lon<(e-a)*(lat-b)/(f-b)+a)c=!c;}return c;};
  const f=window.WRI_BOUNDS.gw.features.find(f=>(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).some(p=>inRing(p[0])));return f?f.properties:null;}
 function verifyUI(m){
@@ -2105,13 +2105,13 @@ function verifyUI(m){
  let cur=null,picking=false;const say=t=>{const e=$('#vm');if(e)e.textContent=t;};
  const list=()=>{const q=vf.q.toLowerCase(),done=checks();return(points||[]).filter(p=>(!vf.dz||(p.cd||p.d)===vf.dz)&&(vf.issue==='all'||(vf.issue==='problems'?p.i!=='OK':vf.issue==='open'?p.i!=='OK'&&!done[p.id]:p.i===vf.issue))&&(!q||(p.w+' '+p.id+' '+(p.v||'')).toLowerCase().includes(q)));};
  const geo=()=>{const done=checks(),own=Object.values(done).filter(c=>c.missing);return{type:'FeatureCollection',features:[...list().filter(p=>p.x).map(p=>({type:'Feature',geometry:{type:'Point',coordinates:[p.x,p.y]},properties:{id:p.id,c:VC[p.i]||'#888888',done:done[p.id]?1:0}})),...own.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{id:c.uid,c:'#ffffff',done:1}}))]};};
- const refresh=fit=>{const g=geo();listing();if(m.getSource('src'))m.getSource('src').setData(g);say(points&&points.length?`${list().length.toLocaleString()} sources shown, ${Object.keys(checks()).length} checked on this phone.`:'No source points on this phone yet. Upload your team’s file, or tap "Download sources" while online.');
+ const refresh=fit=>{const g=geo();listing();if(m.getSource('src'))m.getSource('src').setData(g);say(points&&points.length?`${list().length.toLocaleString()} sources shown, ${Object.keys(checks()).length} checked on this phone.`:'Nothing uploaded yet. Tap "Upload Excel / CSV" to start verification.');
   if(fit&&g.features.length){const b=new maplibregl.LngLatBounds();g.features.forEach(f=>b.extend(f.geometry.coordinates));m.fitBounds(b,{padding:40,maxZoom:12,pitch:45});}};
  const listing=()=>{const box=$('#vl');if(!box)return;const base=(points||[]).filter(p=>!vf.dz||(p.cd||p.d)===vf.dz),l=list();
   box.innerHTML=`<div class="chips">${[['all','All',base.length],...counts(base).map(([k,n])=>[k,k,n])].map(([v,t,n])=>`<button type="button" data-i="${esc(v)}" class="${vf.issue===v?'on':''}" style="--c:${VC[v]||'#3b6e8f'}">${esc(t)} ${n}</button>`).join('')}</div><div class="vlist">${l.slice(0,100).map((p,n)=>`<button type="button" data-n="${n}"><i style="background:${VC[p.i]}"></i><span><b>${esc(p.w)}</b><small>${esc([p.i,p.g,p.d].filter(Boolean).join(' · '))}</small></span>${checks()[p.id]?'✅':''}</button>`).join('')}</div>${l.length>100?'<p class="hint">First 100 shown. Search or filter to find others.</p>':''}`;
   box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{vf.issue=b.dataset.i;controls();refresh(true);});box.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>show(l[b.dataset.n]));};
  const controls=()=>{const dzs=window.WRI_BOUNDS.dz.features.map(f=>f.properties.n).sort(),issues=[...new Set((points||[]).map(p=>p.i).filter(i=>i!=='OK'))];
-  panel.innerHTML=`<h3>Verify water sources</h3><div class="g"><label class="f">Dzongkhag<select id="vd"><option value="">All Bhutan</option>${dzs.map(d=>`<option ${d===vf.dz?'selected':''}>${d}</option>`).join('')}</select></label><label class="f">Show<select id="vi">${[['problems','All problems'],['open','Problems not yet checked'],['all','All points'],...issues.map(i=>[i,i])].map(([v,t])=>`<option value="${v}" ${v===vf.issue?'selected':''}>${t}</option>`).join('')}</select></label></div><label class="f">Find by name, village or ID<input id="vq" type="search" value="${esc(vf.q)}"></label><div class="acts"><button type="button" class="btn primary" id="vadd">+ Missing source</button><button type="button" class="btn" id="vdl">Download sources</button><button type="button" class="btn primary" id="vimp">Upload Excel / CSV</button><button type="button" class="btn" id="vmine">Check my collected data</button><button type="button" class="btn" id="vfl">Show uploaded file</button><button type="button" class="btn" id="vres">Download results</button><button type="button" class="btn ghost" id="vtp">Template</button><input type="file" id="vfile" accept=".xlsx,.csv,.json" hidden></div><p class="hint" id="vm"></p><div id="vl"></div>`;
+  panel.innerHTML=`<h3>Verify water sources</h3><div class="g"><label class="f">Dzongkhag<select id="vd"><option value="">All Bhutan</option>${dzs.map(d=>`<option ${d===vf.dz?'selected':''}>${d}</option>`).join('')}</select></label><label class="f">Show<select id="vi">${[['problems','All problems'],['open','Problems not yet checked'],['all','All points'],...issues.map(i=>[i,i])].map(([v,t])=>`<option value="${v}" ${v===vf.issue?'selected':''}>${t}</option>`).join('')}</select></label></div><label class="f">Find by name, village or ID<input id="vq" type="search" value="${esc(vf.q)}"></label><div class="acts"><button type="button" class="btn primary" id="vadd">+ Missing source</button><button type="button" class="btn" id="vdl">Get uploaded files</button><button type="button" class="btn ghost" id="vclr">Clear list</button><button type="button" class="btn primary" id="vimp">Upload Excel / CSV</button><button type="button" class="btn" id="vmine">Check my collected data</button><button type="button" class="btn" id="vfl">Show uploaded file</button><button type="button" class="btn" id="vres">Download results</button><button type="button" class="btn ghost" id="vtp">Template</button><input type="file" id="vfile" accept=".xlsx,.csv" hidden></div><p class="hint" id="vm"></p><div id="vl"></div>`;
   $('#vd').onchange=e=>{vf.dz=e.target.value;refresh(true);};$('#vi').onchange=e=>{vf.issue=e.target.value;refresh();};
   $('#vq').oninput=e=>{vf.q=e.target.value;refresh();const l=list();if(vf.q.length>2&&l.length&&l.length<=5&&l[0].x){m.easeTo({center:[l[0].x,l[0].y],zoom:13});show(l[0]);}};
   $('#vdl').onclick=async()=>{try{points=await downloadPoints(say);controls();refresh(true);}catch(x){say(x.message==='Failed to fetch'?'Download needs internet.':x.message);}};
@@ -2119,12 +2119,13 @@ function verifyUI(m){
   $('#vtp').onclick=()=>book('WRI-points-template.xlsx',[['ID','Source name','Village','Gewog','Dzongkhag','Latitude','Longitude']]);{$('#vimp').onclick=()=>$('#vfile').click();
   $('#vfile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;
    const finish=async ps=>{ps.forEach(p=>p.id=(role==='admin'||String(p.id).startsWith(me.id.slice(0,8))?'':me.id.slice(0,8)+'-')+p.id);await cacheSet(KEYP,merge(await cacheGet(KEYP),ps));
-    points=await savedPoints();vf={dz:'',issue:'all',q:''};let note='Saved on this phone and uploaded.';try{await sendPending(say);}catch(x){note='Saved on this phone. It will upload when you tap Download sources online.'+(x.message==='Failed to fetch'?'':' ('+x.message+')');}
+    points=await savedPoints();vf={dz:'',issue:'all',q:''};let note='Saved on this phone and uploaded.';try{await sendPending(say);}catch(x){note='Saved on this phone. It will upload when you tap Get uploaded files online.'+(x.message==='Failed to fetch'?'':' ('+x.message+')');}
     controls();refresh(true);card.innerHTML=`<div class="glass panel"><h3>Check finished</h3><table class="tb">${counts(ps).map(([k,n])=>`<tr><th><span style="color:${VC[k]}">●</span> ${esc(k)}</th><td>${n}</td></tr>`).join('')}</table><p class="hint">${esc(note)}</p></div>`;card.scrollIntoView({behavior:'smooth'});};
    try{if(/\.json$/i.test(file.name)){const j=JSON.parse(await file.text());if(j.app!=='WRI-sources')throw new Error('This JSON is not a points file.');return finish(j.points.map(p=>({...p,id:String(p.id)})));}
     say('Reading file…');const rows=await readRows(file);if(!rows.length)throw new Error('No rows found.');say('');matchColumns(card,rows,file.name,finish);}catch(x){say('Could not read the file: '+x.message);}};
   $('#vmine').onclick=async()=>{say('Checking your collected data…');points=await collected();vf={dz:'',issue:'all',q:''};controls();refresh(true);if(!points.length)say('No collected records with a location yet.');};
   $('#vfl').onclick=async()=>{points=await savedPoints();vf={dz:'',issue:'all',q:''};controls();refresh(true);};
+  $('#vclr').onclick=async()=>{if((await cacheGet(KEYP)).length&&!confirm('Some rows are not uploaded yet and will be lost. Clear anyway?'))return;await cacheSet(KEYS,[]);await cacheSet(KEYP,[]);points=[];card.innerHTML='';mark(null);controls();refresh();};
   $('#vres').onclick=()=>download(list());}};
  const xyFields=(la,lo)=>`<div class="g"><label class="f">Latitude (°N)<input id="ve" inputmode="decimal" value="${la||''}"></label><label class="f">Longitude (°E)<input id="vn" inputmode="decimal" value="${lo||''}"></label></div><button type="button" class="btn" id="vpick">Tap the place on the map</button><p class="hint" id="vin"></p>`;
  const readXY=()=>{const lat=+$('#ve').value,lon=+$('#vn').value;return lat>26.6&&lat<28.4&&lon>88.7&&lon<92.2?{lat:+lat.toFixed(6),lon:+lon.toFixed(6)}:null;};
@@ -2148,7 +2149,7 @@ function verifyUI(m){
   m.addLayer({id:'gwl',type:'line',source:'gw',paint:{'line-color':'#ffffff','line-width':1}});m.addLayer({id:'dzl',type:'line',source:'dz',paint:{'line-color':'#ffd400','line-width':2.5}});
   const none=['==',['get','n'],''];m.addLayer({id:'rec',type:'fill',source:'gw',filter:none,paint:{'fill-color':REC,'fill-opacity':.28}});m.addLayer({id:'fall',type:'fill',source:'gw',filter:none,paint:{'fill-color':FALL,'fill-opacity':.28}});
   m.addLayer({id:'recl',type:'line',source:'gw',filter:none,paint:{'line-color':REC,'line-width':4}});m.addLayer({id:'falll',type:'line',source:'gw',filter:none,paint:{'line-color':FALL,'line-width':4,'line-dasharray':[2,1]}});
-  points=await savedPoints();if(!points.length&&navigator.onLine){try{points=await downloadPoints(say);}catch(x){}}
+  points=await savedPoints();
   if(m.getSource('src'))return;m.addSource('src',{type:'geojson',data:geo()});
   m.addLayer({id:'src',type:'circle',source:'src',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,3,13,8],'circle-color':['get','c'],'circle-stroke-width':['case',['==',['get','done'],1],3,1],'circle-stroke-color':['case',['==',['get','done'],1],'#16a34a','#000000']}});
   controls();refresh(true);});
@@ -2290,7 +2291,7 @@ async function hub(){const boss=role!=='enumerator',mineList=local(),wait=mineLi
   $('#ch').innerHTML=bars('By type',count('type'))+bars(role==='focal'?'By gewog':'By Dzongkhag',count(role==='focal'?'gewog':'dzongkhag'));
   await summary($('#sm'),data,people);}
  catch(x){if($('#st'))$('#st').innerHTML=`<div class="stat"><span>${x.message==='Failed to fetch'?'Totals need internet':esc(x.message)}</span></div>`;}}
-/* version 21 */
+/* version 22 */
 /* ---------- forestry offices ---------- */
 const OFFICES={'Divisional Forest Offices':['Bumthang','Gedu','Mongar','Paro','Pema Gatshel','Samdrup Jongkhar','Trashigang','Wangdue','Zhemgang'].map(x=>['DFO '+x,'DFO '+x]),
  'Protected Areas':[['BWS','Bumdeling Wildlife Sanctuary'],['JDNP','Jigme Dorji National Park'],['JKSNR','Jigme Khesar Strict Nature Reserve'],['JSWNP','Jigme Singye Wangchuck National Park'],['JWS','Jomotsangkha Wildlife Sanctuary'],['PNP','Phrumsengla National Park'],['RMNP','Royal Manas National Park'],['SWS','Sakteng Wildlife Sanctuary'],['WCNP','Wangchuck Centennial National Park']].map(x=>[x[0],x[0]+' – '+x[1]]),
@@ -2326,7 +2327,7 @@ const gw=document.createElement('datalist');gw.id='gwl';gw.innerHTML=String(me.g
 /* ---------- profile menu, top right ---------- */
 const who=document.createElement('button');who.type='button';who.className='who';who.textContent=(me.name||'?').trim()[0].toUpperCase();who.setAttribute('aria-label','My profile');
 const pm=document.createElement('div');pm.className='pm';pm.hidden=true;
-pm.innerHTML=`<b>${esc(me.name)}</b><small>${esc(me.username)}<br>${esc([role.toUpperCase(),me.office].filter(Boolean).join(' · '))}</small><button type="button" data-m="pass">Change password</button><button type="button" data-m="bk">Back up data</button><button type="button" data-m="rs">Restore data</button><button type="button" data-m="out" style="color:#dc2626">Log out</button><small id="pmv">Version 21</small><small id="pmi"></small>`;
+pm.innerHTML=`<b>${esc(me.name)}</b><small>${esc(me.username)}<br>${esc([role.toUpperCase(),me.office].filter(Boolean).join(' · '))}</small><button type="button" data-m="pass">Change password</button><button type="button" data-m="bk">Back up data</button><button type="button" data-m="rs">Restore data</button><button type="button" data-m="out" style="color:#dc2626">Log out</button><small id="pmv">Version 22</small><small id="pmi"></small>`;
 ($('.mode-btn')||$('#about')).after(who);app.appendChild(pm);
 window.__icons&&window.__icons.then(t=>{const el=pm.querySelector('#pmi');if(el)el.textContent=t;});
 who.onclick=e=>{e.stopPropagation();pm.hidden=!pm.hidden;};
