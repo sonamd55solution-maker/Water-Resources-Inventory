@@ -1,6 +1,6 @@
 // Water Resources Inventory: keeps the app on the phone so it opens without internet
 const APP = 'wri-app';
-const EXTRA = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const EXTRA = ['index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'favicon.ico'];
 const good = r => r && r.ok && !r.redirected;
 
 self.addEventListener('install', e => {
