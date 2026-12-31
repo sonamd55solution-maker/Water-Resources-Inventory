@@ -1917,7 +1917,7 @@ body{background:radial-gradient(60vmax 45vmax at 0% 0%,#dcecf8,transparent 70%),
 .pm{position:fixed;right:12px;top:calc(76px + env(safe-area-inset-top,0px));z-index:120;width:240px;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--solid);border:1px solid var(--hair);box-shadow:0 16px 40px rgba(0,30,60,.3)}.pm[hidden]{display:none}.pm small{opacity:.7;margin-bottom:4px}.pm button{min-height:42px;text-align:left;border:0;background:transparent;border-radius:10px;font-weight:700;padding:0 8px;cursor:pointer;color:inherit}.pm button:hover{background:var(--hair)}
 .tabs #bk,.tabs #rs,.tabs hr,.tabs [data-x=out],.tabs [data-x=pass],.tabs>small:not(.grp){display:none!important}.tabs .grp{font-size:11px;letter-spacing:.14em;opacity:.55;margin:10px 0 0 12px;text-align:left}.tabs button{min-height:42px!important}.tabs img{width:56px;height:56px}
 .gtag{color:#fff;font:700 12px system-ui;padding:4px 9px;border-radius:99px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-@media(max-width:430px){.nav .nav-logo{display:none!important}}</style><style id="side">#cloud .hero~.tiles,#cloud .hero~h3{display:none!important}.tabs button{display:flex!important;align-items:center;gap:12px}.tabs [data-v=home]::before{content:"🏠";font-size:19px;width:26px;text-align:center}.tabs [data-v=ws]::before{content:"🏞️";font-size:19px;width:26px;text-align:center}.tabs [data-v=bucket]::before{content:"🪣";font-size:19px;width:26px;text-align:center}.tabs [data-v=probe]::before{content:"🌊";font-size:19px;width:26px;text-align:center}.tabs [data-x=mine]::before{content:"📤";font-size:19px;width:26px;text-align:center}.tabs [data-x=map]::before{content:"🗺️";font-size:19px;width:26px;text-align:center}.tabs [data-x=dash]::before{content:"📊";font-size:19px;width:26px;text-align:center}.tabs [data-x=teams]::before{content:"🏁";font-size:19px;width:26px;text-align:center}.tabs [data-x=users]::before{content:"👥";font-size:19px;width:26px;text-align:center}</style><script>// Public values only. Never put the secret or service_role key in this file.
+@media(max-width:430px){.nav .nav-logo{display:none!important}}</style><style id="side">#cloud .hero~.tiles,#cloud .hero~h3{display:none!important}.tabs button{display:flex!important;align-items:center;gap:12px}.tabs [data-v=home]::before{content:"🏠";font-size:19px;width:26px;text-align:center}.tabs [data-v=ws]::before{content:"🏞️";font-size:19px;width:26px;text-align:center}.tabs [data-v=bucket]::before{content:"🪣";font-size:19px;width:26px;text-align:center}.tabs [data-v=probe]::before{content:"🌊";font-size:19px;width:26px;text-align:center}.tabs [data-x=mine]::before{content:"📤";font-size:19px;width:26px;text-align:center}.tabs [data-x=map]::before{content:"🗺️";font-size:19px;width:26px;text-align:center}.tabs [data-x=dash]::before{content:"📊";font-size:19px;width:26px;text-align:center}.tabs [data-x=teams]::before{content:"🏁";font-size:19px;width:26px;text-align:center}.tabs [data-x=users]::before{content:"👥";font-size:19px;width:26px;text-align:center}</style><style id="laptop">@media(min-width:961px){#cloud:has(#map){max-width:1400px}#map{height:76vh!important}}</style><script>// Public values only. Never put the secret or service_role key in this file.
 window.WRI = { url: 'https://vygsqfdlhbizowgvfpya.supabase.co', key: 'sb_publishable_eaRZtT273zZDTQ1CJGInPw_RNZZ6FM8' };
 </script><script>(()=>{
 const C=window.WRI||{},$=q=>document.querySelector(q),app=$('#app'),U=window.__U||'';
@@ -2225,6 +2225,28 @@ function showPlaces(m,p){tags.forEach(t=>t.remove());tags=[];const B=window.WRI_
   const c=pts.reduce((s,q)=>(k===rec?q[1]<s[1]:q[1]>s[1])?q:s),el=document.createElement('div');el.className='gtag';el.style.background=color;el.textContent=text;tags.push(new maplibregl.Marker({element:el,anchor:k===rec?'top':'bottom'}).setLngLat(c).addTo(m));};
  tag(rec,REC,'Recorded: '+p.cg+', '+p.cd);if(fall&&fall!==rec)tag(fall,FALL,'Falls in: '+p.gg+', '+p.gd);
  if(p.x){box.push([p.x,p.y]);const b=new maplibregl.LngLatBounds();box.forEach(q=>b.extend(q));m.fitBounds(b,{padding:40,maxZoom:13,pitch:0,bearing:0});}}
+/* ---------- laptop controls like Google Earth Pro ---------- */
+function earthControls(m){window.__map=m;m.dragRotate.disable();m.boxZoom.disable();m.keyboard.disable();
+ const el=m.getContainer(),cv=m.getCanvas(),pitch=v=>Math.max(0,Math.min(80,v));
+ let drag=null;
+ el.addEventListener('mousedown',e=>{const look=e.button===1||(e.button===0&&(e.shiftKey||e.ctrlKey||e.metaKey)),zoom=e.button===2;if(!look&&!zoom)return;
+  if(e.target.closest('.maplibregl-ctrl'))return;e.preventDefault();e.stopPropagation();cv.focus();m.stop();drag={zoom,x:e.clientX,y:e.clientY};el.style.cursor=zoom?'ns-resize':'move';},true);
+ const move=e=>{if(!drag)return;if(!cv.isConnected)return end();const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.zoom)m.jumpTo({zoom:m.getZoom()-dy*.012});else m.jumpTo({bearing:m.getBearing()+dx*.45,pitch:pitch(m.getPitch()-dy*.35)});};
+ const end=()=>{drag=null;el.style.cursor='';};
+ window.addEventListener('mousemove',move);window.addEventListener('mouseup',end);
+ m.once('remove',()=>{window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',end);});
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('wheel',e=>{if(!e.shiftKey)return;e.preventDefault();e.stopPropagation();const d=e.deltaY||e.deltaX;m.jumpTo({pitch:pitch(m.getPitch()+(d>0?-4:4))});},{capture:true,passive:false});
+ cv.tabIndex=0;cv.addEventListener('keydown',e=>{const k=e.key,s=e.shiftKey;let done=true;
+  if(k.startsWith('Arrow')){const lr=k==='ArrowLeft'?-1:k==='ArrowRight'?1:0,ud=k==='ArrowUp'?-1:k==='ArrowDown'?1:0;
+   if(s||e.ctrlKey)m.easeTo({bearing:m.getBearing()+lr*12,pitch:pitch(m.getPitch()-ud*8),duration:150});else m.panBy([lr*120,ud*120],{duration:150});}
+  else if(k==='+'||k==='=')m.zoomIn();else if(k==='-'||k==='_')m.zoomOut();
+  else if(k==='n'||k==='N')m.easeTo({bearing:0});else if(k==='u'||k==='U')m.easeTo({pitch:0});else if(k==='r'||k==='R')m.easeTo({bearing:0,pitch:0});else done=false;
+  if(done)e.preventDefault();});
+ el.addEventListener('mouseenter',()=>cv.focus({preventScroll:true}));
+ if(window.matchMedia('(pointer:fine)').matches){const h=document.createElement('p');h.className='hint';
+  h.innerHTML='<b>Mouse:</b> drag to move · scroll to zoom · right-drag to zoom · middle-drag or Shift/Ctrl + drag to tilt and rotate · Shift + scroll to tilt.<br><b>Keys:</b> arrows move · Shift + arrows look around · N north up · U top view · R reset.';el.after(h);}}
 /* ---------- 3D satellite map ---------- */
 let gl=null;
 function toLL(E,N,g){let a=27.5,o=90.4;for(let i=0;i<8;i++){const f=window.__grid(a,o,g),p=window.__grid(a+1e-5,o,g),q=window.__grid(a,o+1e-5,g),x=(p[0]-f[0])/1e-5,y=(q[0]-f[0])/1e-5,z=(p[1]-f[1])/1e-5,w=(q[1]-f[1])/1e-5,det=x*w-y*z,de=E-f[0],dn=N-f[1];a+=(de*w-y*dn)/det;o+=(x*dn-de*z)/det;}return[o,a];}
@@ -2259,6 +2281,7 @@ async function map(){host.innerHTML=`<section class="glass panel"><h2>${role==='
    try{const t=await sample(ll[0],ll[1]);pop.setHTML(show(`<br>Elevation about ${t.elev} m, slope about ${t.slope}°`));}catch(x){}});fit(start);};
  m.on('style.load',add);
  verifyUI(m);
+ earthControls(m);
  m.on('error',e=>{if($('#map')&&['dem','hs','elev','slope'].includes(e.sourceId))msg(navigator.onLine?'Some terrain could not load. Check the internet connection.':'Offline: showing saved terrain. Areas you have not saved may look flat.');});
  const up=1;$('#ml').onchange=e=>{['elev','slope'].forEach(k=>m.setLayoutProperty(k,'visibility',k===e.target.value?'visible':'none'));$('#lg').innerHTML=LEGEND[e.target.value];};
  $('#sa').onclick=async e=>{const c=m.getCenter();e.target.disabled=true;await saveArea(c.lng,c.lat,msg);e.target.disabled=false;};
