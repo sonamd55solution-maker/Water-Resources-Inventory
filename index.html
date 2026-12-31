@@ -1917,7 +1917,7 @@ body{background:radial-gradient(60vmax 45vmax at 0% 0%,#dcecf8,transparent 70%),
 .pm{position:fixed;right:12px;top:calc(76px + env(safe-area-inset-top,0px));z-index:120;width:240px;display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:18px;background:var(--solid);border:1px solid var(--hair);box-shadow:0 16px 40px rgba(0,30,60,.3)}.pm[hidden]{display:none}.pm small{opacity:.7;margin-bottom:4px}.pm button{min-height:42px;text-align:left;border:0;background:transparent;border-radius:10px;font-weight:700;padding:0 8px;cursor:pointer;color:inherit}.pm button:hover{background:var(--hair)}
 .tabs #bk,.tabs #rs,.tabs hr,.tabs [data-x=out],.tabs [data-x=pass],.tabs>small:not(.grp){display:none!important}.tabs .grp{font-size:11px;letter-spacing:.14em;opacity:.55;margin:10px 0 0 12px;text-align:left}.tabs button{min-height:42px!important}.tabs img{width:56px;height:56px}
 .gtag{color:#fff;font:700 12px system-ui;padding:4px 9px;border-radius:99px;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-@media(max-width:430px){.nav .nav-logo{display:none!important}}</style><script>// Public values only. Never put the secret or service_role key in this file.
+@media(max-width:430px){.nav .nav-logo{display:none!important}}</style><style id="side">#cloud .hero~.tiles,#cloud .hero~h3{display:none!important}.tabs button{display:flex!important;align-items:center;gap:12px}.tabs [data-v=home]::before{content:"🏠";font-size:19px;width:26px;text-align:center}.tabs [data-v=ws]::before{content:"🏞️";font-size:19px;width:26px;text-align:center}.tabs [data-v=bucket]::before{content:"🪣";font-size:19px;width:26px;text-align:center}.tabs [data-v=probe]::before{content:"🌊";font-size:19px;width:26px;text-align:center}.tabs [data-x=mine]::before{content:"📤";font-size:19px;width:26px;text-align:center}.tabs [data-x=map]::before{content:"🗺️";font-size:19px;width:26px;text-align:center}.tabs [data-x=dash]::before{content:"📊";font-size:19px;width:26px;text-align:center}.tabs [data-x=teams]::before{content:"🏁";font-size:19px;width:26px;text-align:center}.tabs [data-x=users]::before{content:"👥";font-size:19px;width:26px;text-align:center}</style><script>// Public values only. Never put the secret or service_role key in this file.
 window.WRI = { url: 'https://vygsqfdlhbizowgvfpya.supabase.co', key: 'sb_publishable_eaRZtT273zZDTQ1CJGInPw_RNZZ6FM8' };
 </script><script>(()=>{
 const C=window.WRI||{},$=q=>document.querySelector(q),app=$('#app'),U=window.__U||'';
@@ -2367,6 +2367,7 @@ const head=(t,before)=>{const el=nav.querySelector(before);if(el){const s=docume
 ['mine','map','dash','teams','users'].forEach(x=>{const el=nav.querySelector(`[data-x=${x}]`);if(el)nav.appendChild(el);});
 head('COLLECT','[data-v=ws]');head('MY WORK','[data-x=mine]');head(role==='admin'?'MANAGE':'REVIEW','[data-x=dash]');
 $('#start').addEventListener('click',()=>open('hub'));
+$('#start').addEventListener('click',()=>{if(window.matchMedia('(max-width:960px)').matches)setTimeout(()=>app.classList.add('open'),250);});
 nav.addEventListener('click',e=>{if(e.target.closest('[data-v=home]'))open('hub');});
 })();
 </script><style id="night" media="not all">
